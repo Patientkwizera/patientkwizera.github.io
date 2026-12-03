@@ -27,6 +27,33 @@
     }, { passive: true });
   });
 
+  const workflow = document.querySelector('[data-workflow-demo]');
+  if (workflow && !reducedMotion) {
+    const steps = [...workflow.querySelectorAll('[data-flow-step]')];
+    let active = 0;
+    window.setInterval(() => {
+      active = (active + 1) % steps.length;
+      steps.forEach((step, index) => step.classList.toggle('is-current', index === active));
+    }, 2400);
+  }
+
+  const topbar = document.querySelector('.topbar');
+  let scrollFrame = 0;
+  const updateScrollProgress = () => {
+    if (!topbar) return;
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollable > 0 ? Math.min(100, Math.max(0, (window.scrollY / scrollable) * 100)) : 0;
+    topbar.style.setProperty('--scroll-progress', `${progress}%`);
+  };
+  window.addEventListener('scroll', () => {
+    if (scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      updateScrollProgress();
+      scrollFrame = 0;
+    });
+  }, { passive: true });
+  updateScrollProgress();
+
   const revealItems = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) {
     const revealObserver = new IntersectionObserver((entries, observer) => {
