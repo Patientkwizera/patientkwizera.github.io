@@ -1,64 +1,75 @@
 (() => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   const hero = document.querySelector('.hero');
   const glow = document.querySelector('.hero-glow');
+
   if (hero && glow && !reducedMotion) {
+    let frame = 0;
     hero.addEventListener('pointermove', (event) => {
-      const rect = hero.getBoundingClientRect();
-      glow.style.left = `${event.clientX - rect.left}px`;
-      glow.style.top = `${event.clientY - rect.top}px`;
-      glow.style.opacity = '1';
-    });
+      if (event.pointerType === 'touch') return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const rect = hero.getBoundingClientRect();
+        glow.style.left = `${event.clientX - rect.left}px`;
+        glow.style.top = `${event.clientY - rect.top}px`;
+        glow.style.opacity = '1';
+      });
+    }, { passive: true });
     hero.addEventListener('pointerleave', () => { glow.style.opacity = '0'; });
   }
 
   document.querySelectorAll('.glow-card').forEach((card) => {
     card.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
       const rect = card.getBoundingClientRect();
       card.style.setProperty('--mouse-x', `${event.clientX - rect.left}px`);
       card.style.setProperty('--mouse-y', `${event.clientY - rect.top}px`);
-    });
+    }, { passive: true });
   });
 
   const revealItems = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver((entries) => {
+    const revealObserver = new IntersectionObserver((entries, observer) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          observer.unobserve(entry.target);
-        }
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px' });
+    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
 
     revealItems.forEach((item, index) => {
-      item.style.transitionDelay = `${Math.min(index % 4, 3) * 70}ms`;
-      observer.observe(item);
+      item.style.transitionDelay = `${Math.min(index % 4, 3) * 65}ms`;
+      revealObserver.observe(item);
     });
   } else {
     revealItems.forEach((item) => item.classList.add('visible'));
   }
 
-  const sections = [...document.querySelectorAll('main section[id]')];
   const navLinks = [...document.querySelectorAll('.nav-links a[href^="#"]')];
-  if ('IntersectionObserver' in window) {
+  const sections = [...document.querySelectorAll('main section[id]')];
+  if ('IntersectionObserver' in window && navLinks.length) {
     const navObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        navLinks.forEach((link) => link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`));
+        navLinks.forEach((link) => {
+          const active = link.getAttribute('href') === `#${entry.target.id}`;
+          link.classList.toggle('active', active);
+          if (active) link.setAttribute('aria-current', 'location');
+          else link.removeAttribute('aria-current');
+        });
       });
-    }, { rootMargin: '-35% 0px -55%', threshold: 0 });
+    }, { rootMargin: '-34% 0px -56% 0px', threshold: 0 });
     sections.forEach((section) => navObserver.observe(section));
   }
 
   document.querySelectorAll('.magnetic').forEach((button) => {
     if (reducedMotion) return;
     button.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
       const rect = button.getBoundingClientRect();
-      const x = (event.clientX - rect.left - rect.width / 2) * 0.12;
-      const y = (event.clientY - rect.top - rect.height / 2) * 0.12;
-      button.style.transform = `translate(${x}px, ${y}px)`;
+      const x = (event.clientX - rect.left - rect.width / 2) * 0.1;
+      const y = (event.clientY - rect.top - rect.height / 2) * 0.1;
+      button.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     });
     button.addEventListener('pointerleave', () => { button.style.transform = ''; });
   });
@@ -69,15 +80,20 @@
   copyButton?.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(email);
-      toast.textContent = 'Copied to clipboard';
     } catch {
       const area = document.createElement('textarea');
       area.value = email;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
       document.body.appendChild(area);
       area.select();
       document.execCommand('copy');
       area.remove();
+    }
+    if (toast) {
       toast.textContent = 'Copied to clipboard';
+      window.setTimeout(() => { toast.textContent = ''; }, 3200);
     }
   });
 })();
