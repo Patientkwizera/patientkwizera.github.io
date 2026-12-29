@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://patientkwizera.github.io/sitemap-index.xml
